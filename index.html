@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plays — Live Sports, Highlights, Podcasts & Interviews</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            plays: {
+              bg: '#0b0e14',
+              surface: '#131823',
+              card: '#171d2a',
+              hover: '#1f2738',
+              border: '#263044',
+              accent: '#22c55e',     // Sports pitch green
+              amber: '#f59e0b',      // Highlight gold/yellow
+              blue: '#38bdf8',       // Verified/Telemetry blue
+              live: '#ef4444'        // Live red
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b0e14;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #263044; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4a66; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Live pulsing dot */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .live-dot {
+      animation: livePulse 1.4s infinite ease-in-out;
+    }
+
+    /* Animated video canvas subtle wave */
+    @keyframes shimmerMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .playing-bg {
+      background-size: 200% 200%;
+      animation: shimmerMove 6s ease infinite;
+    }
+    .video-card:hover .thumb-zoom {
+      transform: scale(1.04);
+    }
+    .thumb-zoom {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-plays-bg text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- ==================== STICKY TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 h-16 bg-plays-bg/95 backdrop-blur-md border-b border-plays-border px-3 sm:px-5 flex items-center justify-between gap-3">
+    <!-- Left: Hamburger + Brand Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button id="sidebarToggleBtn" aria-label="Toggle Sidebar" class="p-2 rounded-full hover:bg-plays-hover text-slate-300 hover:text-white transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <a href="#home" id="logoBtn" class="flex items-center gap-2.5 group cursor-pointer">
+        <!-- Custom SVG Play-Button Sports Logo -->
+        <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-green-500 to-sky-500 p-[1.5px] shadow-lg shadow-emerald-500/20 group-hover:shadow-emerald-500/40 transition">
+          <div class="w-full h-full bg-plays-bg rounded-[10.5px] flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+              <path d="M7 5.25C7 4.42 7.93 3.93 8.61 4.4L18.42 11.15C19.01 11.56 19.01 12.44 18.42 12.85L8.61 19.6C7.93 20.07 7 19.58 7 18.75V5.25Z" fill="url(#playsLogoGrad)"/>
+              <defs>
+                <linearGradient id="playsLogoGrad" x1="7" y1="4" x2="19" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#22c55e"/>
+                  <stop offset="1" stop-color="#38bdf8"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+        <div class="leading-none">
+          <div class="text-xl font-black tracking-tight text-white flex items-center gap-1">
+            Plays <span class="text-[10px] font-bold uppercase tracking-widest bg-amber-500/20 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded-md hidden sm:inline">Sports</span>
+          </div>
+          <div class="text-[10px] font-medium text-slate-400 hidden sm:block">NewTube Sports Network</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Center: Search Bar -->
+    <div class="flex-1 max-w-2xl flex items-center gap-2">
+      <div class="relative flex-1 flex items-center">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search 1,000 sports videos, 650 channels, Cricket, Football, Ronaldo..."
+          class="w-full h-10 bg-plays-surface border border-plays-border focus:border-emerald-500/70 rounded-full pl-4 pr-20 text-sm text-white placeholder-slate-400 outline-none transition"
+        />
+        <button id="clearSearchBtn" class="hidden absolute right-12 p-1 text-slate-400 hover:text-white" title="Clear search">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <button id="searchBtn" class="absolute right-0 h-10 px-4 bg-plays-hover hover:bg-slate-700/70 border-l border-plays-border rounded-r-full text-slate-300 hover:text-white transition" title="Search">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        </button>
+      </div>
+      <button id="voiceFilterBtn" class="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-plays-surface border border-plays-border hover:bg-plays-hover text-slate-300 hover:text-emerald-400 transition shrink-0" title="Quick Random Sport Search">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+      </button>
+    </div>
+
+    <!-- Right: Go Live, Notifications, Profile -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <button id="goLiveBtn" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 text-xs font-bold transition">
+        <span class="w-2 h-2 rounded-full bg-red-500 live-dot"></span>
+        <span>Go Live</span>
+      </button>
+      <button id="notifBtn" class="relative p-2 rounded-full hover:bg-plays-hover text-slate-300 hover:text-white transition" title="Notifications">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full"></span>
+      </button>
+      <button id="profileBtn" class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-black text-xs flex items-center justify-center ring-2 ring-plays-border hover:ring-emerald-400 transition" title="Sports Fan Profile">
+        PF
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div class="flex min-h-[calc(100vh-4rem)]">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="w-60 shrink-0 bg-plays-bg border-r border-plays-border sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto no-scrollbar transition-all duration-200 z-30 hidden lg:block">
+      <nav class="p-3 space-y-1" id="sidebarNav">
+        <!-- Populated cleanly via JS -->
+      </nav>
+      <div class="px-4 py-3 border-t border-plays-border text-[11px] text-slate-500 space-y-1">
+        <div class="font-semibold text-slate-400">Plays Sports Network</div>
+        <div>1,000 Videos • 650 Channels</div>
+        <div>All data persisted locally.</div>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <!-- Real-Time Stats Banner & Category Pills -->
+      <div class="sticky top-16 z-20 bg-plays-bg/95 backdrop-blur-md border-b border-plays-border px-4 sm:px-6 py-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Category Filter Pills -->
+          <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
+            <!-- Populated by JS -->
+          </div>
+          <!-- Live Stats Pill -->
+          <div class="hidden xl:flex items-center gap-2 text-xs font-medium text-slate-300 bg-plays-surface border border-plays-border px-3 py-1.5 rounded-full shrink-0">
+            <span class="w-2 h-2 rounded-full bg-red-500 live-dot"></span>
+            <span id="statsBannerText">1,000 Videos • 650 Channels • Live Sports</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- View Header / Sub-info -->
+      <div class="px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 id="viewTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Home Feed</h1>
+          <p id="viewSubtitle" class="text-xs sm:text-sm text-slate-400 mt-0.5">Showing 24 of 1,000 videos across 650 verified sports channels</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="sortSelect" class="bg-plays-surface border border-plays-border text-xs sm:text-sm text-slate-200 rounded-xl px-3 py-2 outline-none focus:border-emerald-500">
+            <option value="trending">Trending Now</option>
+            <option value="views">Most Viewed</option>
+            <option value="live">Live First</option>
+            <option value="newest">Latest Uploads</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dynamic Content Container -->
+      <div class="px-4 sm:px-6 pb-14 flex-1">
+        <!-- Shorts / Clips Horizontal Carousel (Visible on Home view) -->
+        <section id="clipsSection" class="mt-4 mb-7">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-white">Clips & Quick Highlights</h2>
+              <span class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Shorts</span>
+            </div>
+            <button id="seeAllClipsBtn" class="text-xs font-semibold text-sky-400 hover:text-sky-300 transition">View all Clips →</button>
+          </div>
+          <div id="clipsCarousel" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Main Video Grid -->
+        <section id="videoGridSection">
+          <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Channels Directory Grid (Hidden unless Channels view is active) -->
+        <section id="channelsDirectorySection" class="hidden">
+          <div class="mb-4 flex flex-wrap items-center gap-3">
+            <input
+              id="channelSearchInput"
+              type="text"
+              placeholder="Search all 650 sports channels by name or sport..."
+              class="flex-1 min-w-[240px] max-w-md bg-plays-surface border border-plays-border rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400 outline-none focus:border-emerald-500"
+            />
+            <span id="channelsCountLabel" class="text-xs text-slate-400 font-medium">Showing 36 of 650 channels</span>
+          </div>
+          <div id="channelsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <!-- Populated by JS -->
+          </div>
+          <div class="mt-8 flex justify-center">
+            <button id="loadMoreChannelsBtn" class="px-6 py-2.5 rounded-full bg-plays-surface hover:bg-plays-hover border border-plays-border text-sm font-semibold text-white transition">
+              Load More Channels
+            </button>
+          </div>
+        </section>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-20 text-center">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-plays-surface border border-plays-border flex items-center justify-center text-slate-500">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">No sports videos found</h3>
+          <p class="text-sm text-slate-400 mt-1">Try adjusting your search or switching categories.</p>
+          <button id="resetFiltersBtn" class="mt-4 px-5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Reset Filters</button>
+        </div>
+
+        <!-- Load More Videos Button -->
+        <div id="loadMoreContainer" class="mt-10 flex flex-col items-center gap-2">
+          <button id="loadMoreBtn" class="px-8 py-3 rounded-full bg-plays-surface hover:bg-emerald-500 hover:text-slate-950 border border-plays-border hover:border-emerald-500 text-sm font-bold text-white transition shadow-lg">
+            Load More Videos
+          </button>
+          <span id="loadMoreStatus" class="text-xs text-slate-400"></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== THEATER VIDEO PLAYER MODAL ==================== -->
+  <div id="playerModal" class="fixed inset-0 z-50 bg-plays-bg/98 backdrop-blur-md hidden overflow-y-auto">
+    <!-- Top bar inside modal -->
+    <div class="sticky top-0 z-20 bg-plays-bg/95 border-b border-plays-border px-4 sm:px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2 text-sm font-bold text-white truncate">
+        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] uppercase tracking-wider">Theater</span>
+        <span id="modalTopTitle" class="truncate text-slate-200">Video Title</span>
+      </div>
+      <button id="closePlayerBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-plays-surface hover:bg-red-500/20 hover:text-red-400 border border-plays-border text-xs font-semibold text-slate-300 transition">
+        <span>Close</span>
+        <kbd class="hidden sm:inline px-1.5 py-0.5 text-[10px] bg-black/40 rounded">ESC</kbd>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Video Player + Meta + Comments -->
+      <div class="lg:col-span-8 space-y-4">
+        <!-- Simulated Playable HD Video Canvas -->
+        <div id="playerCanvas" class="relative aspect-video w-full rounded-2xl overflow-hidden border border-plays-border bg-slate-950 shadow-2xl select-none group">
+          <!-- Procedural Gradient/SVG Art Layer -->
+          <div id="playerVisual" class="w-full h-full flex flex-col items-center justify-center relative playing-bg">
+            <!-- Dynamic SVG Icon injected here -->
+          </div>
+
+          <!-- Center Play/Pause Overlay Button -->
+          <button id="bigPlayBtn" class="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/30 transition">
+            <div id="bigPlayIcon" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-2xl transition transform hover:scale-105">
+              <!-- Play / Pause SVG toggled via JS -->
+            </div>
+          </button>
+
+          <!-- Top-Left Live / Quality Badge -->
+          <div class="absolute top-3 left-3 flex items-center gap-2">
+            <span id="playerLiveBadge" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-600 text-white text-xs font-extrabold uppercase tracking-wider shadow">
+              <span class="w-2 h-2 rounded-full bg-white live-dot"></span> LIVE
+            </span>
+            <span class="px-2 py-1 rounded-md bg-black/70 text-emerald-400 text-[11px] font-bold border border-white/10">1080p HD 60fps</span>
+            <span id="playerSportBadge" class="px-2 py-1 rounded-md bg-black/70 text-amber-300 text-[11px] font-bold border border-white/10">Cricket</span>
+          </div>
+
+          <!-- Bottom Controls Bar -->
+          <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-3 sm:p-4 space-y-2">
+            <!-- Progress Bar Scrubber -->
+            <input id="progressScrubber" type="range" min="0" max="100" value="18" class="w-full h-1.5 accent-emerald-500 cursor-pointer rounded-lg bg-white/20" />
+            <div class="flex items-center justify-between text-xs text-white">
+              <div class="flex items-center gap-3">
+                <button id="ctrlPlayBtn" class="hover:text-emerald-400 transition font-bold" title="Play/Pause">
+                  Pause
+                </button>
+                <span id="playerTimeDisplay" class="font-mono text-slate-300">02:14 / 12:40</span>
+                <button id="ctrlMuteBtn" class="hover:text-emerald-400 transition" title="Mute/Unmute">
+                  <svg id="volIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="hidden sm:inline text-[11px] text-slate-300">Plays Stream Engine</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Video Title & Actions -->
+        <div>
+          <h2 id="playerTitle" class="text-lg sm:text-2xl font-extrabold text-white leading-snug"></h2>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-plays-border">
+            <!-- Channel Info + Subscribe -->
+            <div class="flex items-center gap-3">
+              <div id="playerChannelAvatar" class="w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-sm text-white shrink-0 border border-white/10"></div>
+              <div>
+                <div class="flex items-center gap-1.5 font-bold text-white text-sm sm:text-base">
+                  <span id="playerChannelName"></span>
+                  <svg id="playerVerifiedIcon" class="w-4 h-4 text-sky-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                </div>
+                <div id="playerChannelSubs" class="text-xs text-slate-400"></div>
+              </div>
+              <button id="playerSubscribeBtn" class="ml-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition"></button>
+            </div>
+
+            <!-- Action Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center bg-plays-surface border border-plays-border rounded-full overflow-hidden">
+                <button id="playerLikeBtn" class="flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-plays-hover transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                  <span id="playerLikeCount">0</span>
+                </button>
+                <div class="w-px h-5 bg-plays-border"></div>
+                <button id="playerDislikeBtn" class="px-3 py-2 hover:bg-plays-hover transition" title="Dislike">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"/></svg>
+                </button>
+              </div>
+              <button id="playerWatchLaterBtn" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-plays-surface hover:bg-plays-hover border border-plays-border text-xs sm:text-sm font-semibold transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span id="playerWatchLaterText">Watch Later</span>
+              </button>
+              <button id="playerShareBtn" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-plays-surface hover:bg-plays-hover border border-plays-border text-xs sm:text-sm font-semibold transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                <span>Share</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Description Box -->
+          <div class="mt-4 p-4 rounded-xl bg-plays-surface border border-plays-border text-sm text-slate-300 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2 font-bold text-white text-xs sm:text-sm">
+              <span id="playerViewsMeta"></span>
+              <span>•</span>
+              <span id="playerDateMeta"></span>
+              <span id="playerTagsMeta" class="text-sky-400"></span>
+            </div>
+            <p id="playerDescription" class="text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="pt-4">
+          <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+            Comments <span id="commentCountBadge" class="text-xs font-semibold text-slate-400 bg-plays-surface px-2 py-0.5 rounded-full">0</span>
+          </h3>
+          <form id="commentForm" class="flex gap-3 mb-6">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">PF</div>
+            <div class="flex-1 flex flex-col sm:flex-row gap-2">
+              <input id="commentInput" type="text" placeholder="Add a sports comment..." class="flex-1 bg-transparent border-b border-plays-border focus:border-emerald-500 text-sm text-white placeholder-slate-500 py-2 outline-none" required />
+              <button type="submit" class="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs self-end sm:self-center transition">Comment</button>
+            </div>
+          </form>
+          <div id="commentsList" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Chat (if Live) + Up Next -->
+      <div class="lg:col-span-4 space-y-5">
+        <!-- Live Chat Panel -->
+        <div id="liveChatPanel" class="hidden rounded-2xl bg-plays-surface border border-plays-border overflow-hidden flex flex-col h-[380px]">
+          <div class="px-4 py-3 border-b border-plays-border flex items-center justify-between bg-plays-card">
+            <div class="flex items-center gap-2 text-sm font-bold text-white">
+              <span class="w-2 h-2 rounded-full bg-red-500 live-dot"></span> Live Match Chat
+            </div>
+            <span id="liveChatViewers" class="text-xs text-slate-400"></span>
+          </div>
+          <div id="liveChatMessages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+            <!-- Simulated chat messages -->
+          </div>
+          <form id="liveChatForm" class="p-2.5 border-t border-plays-border flex gap-2 bg-plays-card">
+            <input id="liveChatInput" type="text" placeholder="Say something live..." class="flex-1 bg-plays-bg border border-plays-border rounded-full px-3 py-1.5 text-xs text-white outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Send</button>
+          </form>
+        </div>
+
+        <!-- Up Next List -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">Up Next</h3>
+          <div id="upNextList" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 font-bold text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-3">
+    Action completed
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    (() => {
+      // ---------- 1. LOCAL STORAGE STATE ----------
+      const STORAGE_KEY = 'plays_sports_state_v1';
+      let state = {
+        subscriptions: [],
+        liked: [],
+        disliked: [],
+        watchLater: [],
+        history: [],
+        comments: {} // { videoId: [{author, text, time}] }
+      };
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) state = { ...state, ...JSON.parse(saved) };
+        } catch (e) {
+          console.warn('Could not load localStorage state', e);
+        }
+      }
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('Could not save localStorage state', e);
+        }
+      }
+      loadState();
+
+      // ---------- 2. PROCEDURAL DATASET: 650 CHANNELS & 1,000 VIDEOS ----------
+      const SPORTS_META = {
+        Cricket: {
+          color: ['#065f46', '#10b981', '#0ea5e9'],
+          accent: '#22c55e',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 3L7 14"/><path d="M15 2l7 7-3 3-7-7 3-3z"/><circle cx="6.5" cy="18.5" r="2.5"/></svg>`
+        },
+        Football: {
+          color: ['#1e3a8a', '#2563eb', '#22c55e'],
+          accent: '#38bdf8',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><polygon points="12,7 16,10 14.5,15 9.5,15 8,10"/></svg>`
+        },
+        Basketball: {
+          color: ['#7c2d12', '#ea580c', '#f59e0b'],
+          accent: '#f59e0b',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 9.3 3.5 12.8 0M5.6 18.4c3.5-3.5 9.3-3.5 12.8 0"/></svg>`
+        },
+        Tennis: {
+          color: ['#3f6212', '#84cc16', '#eab308'],
+          accent: '#a3e635',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M5.5 6.5C9 10 9 14 5.5 17.5M18.5 6.5C15 10 15 14 18.5 17.5"/></svg>`
+        },
+        'Formula 1': {
+          color: ['#7f1d1d', '#dc2626', '#1e293b'],
+          accent: '#ef4444',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 15h16l-2-5h-5l-2-3H7L4 15z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>`
+        },
+        'UFC/MMA': {
+          color: ['#581c87', '#9333ea', '#ef4444'],
+          accent: '#c084fc',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="7,3 17,3 21,9 18,21 6,21 3,9"/></svg>`
+        },
+        Badminton: {
+          color: ['#0e7490', '#06b6d4', '#10b981'],
+          accent: '#22d3ee',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 18l-5-11h10l-5 11z"/><circle cx="12" cy="19.5" r="2"/></svg>`
+        },
+        Kabaddi: {
+          color: ['#9a3412', '#f97316', '#facc15'],
+          accent: '#fb923c',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 4a2 2 0 110 4 2 2 0 010-4zM6 20l4-6 3 2 3-5 4 9"/></svg>`
+        },
+        Athletics: {
+          color: ['#1d4ed8', '#38bdf8', '#f59e0b'],
+          accent: '#38bdf8',
+          icon: `<svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>`
+        }
+      };
+
+      const CHANNEL_PREFIXES = [
+        'CricZone', 'PitchSide', 'Matchday', 'Beyond The Boundary', 'Tactical', 'Striker',
+        'CourtVision', 'F1 Telemetry', 'RedCard', 'FullTime', 'Wicket', 'Dribble',
+        'GrandSlam', 'Octagon', 'Shuttle', 'RaidZone', 'SprintLab', 'SportsDesk',
+        'ExtraTime', 'PowerPlay', 'TopBins', 'SpinMaster', 'PaceAttack', 'ApexRacing',
+        'HoopNation', 'PressBox', 'MixedZone', 'FinalWhistle', 'GoldenBoot', 'StumpsLive'
+      ];
+      const CHANNEL_SUFFIXES = [
+        'TV', 'Live', 'Podcasts', 'Room', 'Highlights', 'HQ', 'Network', 'Daily',
+        'Analysis', 'Studio', 'Clips', 'Insider', 'Zone', 'Global', 'Arena', 'HD',
+        'Sports', 'Pulse', 'Central', 'Nation', 'Hub', 'Official', 'Extra'
+      ];
+
+      const SPORTS_KEYS = Object.keys(SPORTS_META);
+
+      // Deterministic pseudo-random helper for consistent 1,000 videos & 650 channels
+      let seed = 42069;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      }
+      function pick(arr) { return arr[Math.floor(rand() * arr.length)]; }
+
+      // Generate EXACTLY 650 unique sports channels
+      const channels = [];
+      const usedChannelNames = new Set();
+      for (let i = 1; i <= 650; i++) {
+        let base = `${pick(CHANNEL_PREFIXES)} ${pick(CHANNEL_SUFFIXES)}`;
+        if (usedChannelNames.has(base)) base = `${base} ${i}`;
+        usedChannelNames.add(base);
+
+        const sport = SPORTS_KEYS[i % SPORTS_KEYS.length];
+        const meta = SPORTS_META[sport];
+        const initials = base.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+        const subsNum = Math.floor(rand() * 4800 + 25); // 25K to 4.8M
+        const subsFormatted = subsNum >= 1000 ? `${(subsNum / 1000).toFixed(1)}M` : `${subsNum}K`;
+
+        channels.push({
+          id: `ch_${i}`,
+          name: base,
+          initials,
+          sport,
+          verified: i % 5 !== 0, // 80% verified
+          subscribers: subsNum * 1000,
+          subscribersLabel: `${subsFormatted} subscribers`,
+          gradA: meta.color[0],
+          gradB: meta.color[1]
+        });
+      }
+
+      // Rich Title Templates by Category
+      const TEMPLATES = {
+        Cricket: [
+          'IPL 2026 Thriller: Last Over Finish Breakdown',
+          'BPL Live Match Analysis & Key Turning Points',
+          'Test Cricket Masterclass: Swing Bowling Spell 6/34',
+          'T20 World Cup Highlights: Unbelievable Catch at Boundary',
+          'ODI Century Replay: Every Boundary & Six in 4K',
+          'Inside the Pitch Report: Spin vs Pace Tactics',
+          'Shakib & Litton Partnership Highlights — Full Recap',
+          'Bumrah vs Top Order: Lethal Yorkers Compilation'
+        ],
+        Football: [
+          'UCL Final Tactical Breakdown: High Press Secrets',
+          'Premier League Goal of the Month Contenders',
+          'Cristiano Ronaldo Classic Hat-Trick & Free Kicks',
+          'Neymar Jr. Iconic Dribbles, Skills & Assists',
+          'El Clasico Full Match Reaction & Player Ratings',
+          'World Cup Qualifier: 90+4 Minute Winner',
+          'How Inverted Fullbacks Changed Modern Football',
+          'Champions League Nights: Best Counter Attacks'
+        ],
+        Other: [
+          'F1 Telemetry Deep Dive: Qualifying Lap Comparison',
+          'NBA Game 7 Final 2 Minutes — Clutch Plays',
+          'Wimbledon Epic 5-Set Tiebreak Highlights',
+          'UFC 324 Post-Fight KO Analysis & Slow Motion',
+          'Badminton All England: Fastest Smash Rally Ever',
+          'Pro Kabaddi League Super Raid Compilation',
+          '100m World Athletics Championship Photo Finish'
+        ],
+        Clips: [
+          '60-Sec Insane Bicycle Kick Goal! #Shorts',
+          'Unplayable Yorker Shatters Stumps #Cricket',
+          'Buzzer Beater From Half Court! #NBA',
+          'No-Look Assist Magic by Neymar Jr. #Football',
+          '340 km/h F1 Overtake Into Turn 1 #F1',
+          'Match Point Dive & Winner #Tennis'
+        ],
+        Podcasts: [
+          'Matchday Podcast Ep. 142: Transfer Window Madness',
+          'Beyond The Boundary: Test Cricket Future Debate',
+          'Tactical Room #89: Why Pressing Traps Win Trophies',
+          'The Locker Room Show: Injury Crisis & Squad Depth',
+          'Grid Talk Live: 2026 F1 Championship Predictions',
+          'Overtime Debate: GOAT Rankings Revisited'
+        ],
+        Interviews: [
+          'Exclusive Interview: Captain Opens Up Before Final',
+          'Post-Match Press Conference: Manager Tactical Q&A',
+          'Behind The Jersey: Rising Star Journey Story',
+          'Coach Tells All: Dressing Room Secrets Revealed',
+          'Legends Sitdown: Remembering the Historic Victory',
+          'Player Interview on Recovery & Comeback Mentality'
+        ],
+        Updates: [
+          'Breaking Transfer News: €95M Deal Confirmed!',
+          'Tournament Schedule & Updated Points Table 2026',
+          'Injury Update: Star Striker Out for 3 Weeks',
+          'ICC & FIFA Latest World Rankings Released',
+          'Squad Announcement: Surprise Call-Ups Explained',
+          'Match Preview & Probable XI for Tonight'
+        ]
+      };
+
+      const CATEGORIES = [
+        'All', 'Live Now', 'Cricket', 'Football', 'Other Sports',
+        'Clips & Shorts', 'Podcasts', 'Interviews', 'Updates & News'
+      ];
+
+      // Generate EXACTLY 1,000 unique videos
+      const videos = [];
+      for (let i = 1; i <= 1000; i++) {
+        const channel = channels[Math.floor(rand() * channels.length)];
+        const roll = rand();
+        let category = 'Cricket';
+        let sport = channel.sport;
+        let isLive = false;
+        let isClip = false;
+
+        if (roll < 0.08) {
+          category = 'Live Now';
+          isLive = true;
+        } else if (roll < 0.30) {
+          category = 'Cricket';
+          sport = 'Cricket';
+        } else if (roll < 0.52) {
+          category = 'Football';
+          sport = 'Football';
+        } else if (roll < 0.66) {
+          category = 'Other Sports';
+          sport = pick(['Basketball', 'Tennis', 'Formula 1', 'UFC/MMA', 'Badminton', 'Kabaddi', 'Athletics']);
+        } else if (roll < 0.76) {
+          category = 'Clips & Shorts';
+          isClip = true;
+        } else if (roll < 0.85) {
+          category = 'Podcasts';
+        } else if (roll < 0.93) {
+          category = 'Interviews';
+        } else {
+          category = 'Updates & News';
+        }
+
+        const tplKey =
+          category === 'Cricket' ? 'Cricket' :
+          category === 'Football' ? 'Football' :
+          category === 'Other Sports' ? 'Other' :
+          category === 'Clips & Shorts' ? 'Clips' :
+          category === 'Podcasts' ? 'Podcasts' :
+          category === 'Interviews' ? 'Interviews' :
+          category === 'Updates & News' ? 'Updates' :
+          (sport === 'Cricket' ? 'Cricket' : sport === 'Football' ? 'Football' : 'Other');
+
+        const baseTitle = pick(TEMPLATES[tplKey]);
+        const editionTag = isLive ? ' [LIVE]' : (i % 7 === 0 ? ` — Part ${1 + (i % 5)}` : '');
+        const title = `${baseTitle}${editionTag}`;
+
+        const views = isLive ? Math.floor(rand() * 95000 + 3500) : Math.floor(rand() * 2400000 + 1200);
+        const durationSec = isClip ? Math.floor(rand() * 45 + 15) :
+                            category === 'Podcasts' ? Math.floor(rand() * 2800 + 1800) :
+                            Math.floor(rand() * 1100 + 180);
+        const mins = Math.floor(durationSec / 60);
+        const secs = String(durationSec % 60).padStart(2, '0');
+        const duration = isLive ? 'LIVE' : `${mins}:${secs}`;
+
+        const hoursAgo = Math.floor(rand() * 720 + 1);
+        const dateLabel = isLive ? `${formatCount(views)} watching now` :
+          hoursAgo < 24 ? `${hoursAgo}h ago` :
+          hoursAgo < 168 ? `${Math.floor(hoursAgo / 24)}d ago` :
+          `${Math.floor(hoursAgo / 168)}w ago`;
+
+        const meta = SPORTS_META[sport] || SPORTS_META.Cricket;
+
+        videos.push({
+          id: `vid_${i}`,
+          index: i,
+          title,
+          channelId: channel.id,
+          channelName: channel.name,
+          channelInitials: channel.initials,
+          channelVerified: channel.verified,
+          channelSubs: channel.subscribersLabel,
+          category,
+          sport,
+          isLive,
+          isClip,
+          views,
+          likes: Math.floor(views * (0.04 + rand() * 0.06)),
+          duration,
+          durationSec,
+          hoursAgo,
+          dateLabel,
+          gradA: meta.color[0],
+          gradB: meta.color[1],
+          gradC: meta.color[2],
+          accent: meta.accent,
+          icon: meta.icon,
+          tags: [sport, category, channel.name.split(' ')[0]],
+          description: `Watch ${title} exclusively on ${channel.name} via Plays Sports Network. Full HD coverage featuring ${sport.toLowerCase()} action, expert breakdown, match statistics, and community reactions.`
+        });
+      }
+
+      // ---------- 3. UI HELPERS ----------
+      function formatCount(n) {
+        if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+        return String(n);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-3');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2400);
+      }
+
+      // ---------- 4. VIEW & FILTER STATE ----------
+      let currentView = 'home'; // home | live | clips | podcasts | interviews | updates | channels | subscriptions | watchlater | liked | history
+      let activeCategory = 'All';
+      let searchQuery = '';
+      let sortBy = 'trending';
+      let visibleCount = 24;
+      let visibleChannelsCount = 36;
+      let channelSearchQuery = '';
+      let currentVideo = null;
+      let isPlaying = true;
+      let progressInterval = null;
+      let chatInterval = null;
+
+      // Sidebar Items
+      const SIDEBAR_ITEMS = [
+        { id: 'home', label: 'Home', icon: 'M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6' },
+        { id: 'live', label: 'Live Sports', icon: 'M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728M8.464 15.536a5 5 0 010-7.072m7.072 0a5 5 0 010 7.072M12 12h.01', live: true },
+        { id: 'clips', label: 'Clips & Shorts', icon: 'M13 2L3 14h7l-1 8 10-12h-7l1-8z' },
+        { id: 'podcasts', label: 'Podcasts', icon: 'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z' },
+        { id: 'interviews', label: 'Interviews', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+        { id: 'updates', label: 'Updates & News', icon: 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2' },
+        { divider: true },
+        { id: 'channels', label: 'Channels (650)', icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
+        { id: 'subscriptions', label: 'Subscriptions', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
+        { id: 'watchlater', label: 'Watch Later', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+        { id: 'liked', label: 'Liked Videos', icon: 'M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5' },
+        { id: 'history', label: 'History', icon: 'M12 8v4l3 3M3.05 11a9 9 0 1117.9 2M3 7v4h4' }
+      ];
+
+      function renderSidebar() {
+        const nav = document.getElementById('sidebarNav');
+        nav.innerHTML = SIDEBAR_ITEMS.map(item => {
+          if (item.divider) return `<div class="my-2 border-t border-plays-border"></div>`;
+          const active = currentView === item.id;
+          return `
+            <button data-view="${item.id}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
+              active
+                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                : 'text-slate-300 hover:bg-plays-hover hover:text-white border border-transparent'
+            }">
+              <svg class="w-5 h-5 shrink-0 ${item.live ? 'text-red-400' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="${item.icon}"/>
+              </svg>
+              <span class="truncate">${item.label}</span>
+              ${item.live ? `<span class="ml-auto w-2 h-2 rounded-full bg-red-500 live-dot"></span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        nav.querySelectorAll('button[data-view]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setView(btn.dataset.view);
+            closeMobileSidebar();
+          });
+        });
+      }
+
+      function renderCategoryPills() {
+        const container = document.getElementById('categoryPills');
+        container.innerHTML = CATEGORIES.map(cat => {
+          const active = activeCategory === cat;
+          const isLiveCat = cat === 'Live Now';
+          return `
+            <button data-cat="${cat}" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition border ${
+              active
+                ? 'bg-white text-slate-950 border-white shadow'
+                : isLiveCat
+                  ? 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
+                  : 'bg-plays-surface text-slate-300 border-plays-border hover:bg-plays-hover hover:text-white'
+            }">
+              ${isLiveCat ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5 live-dot"></span>' : ''}${cat}
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('button[data-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCategory = btn.dataset.cat;
+            currentView = 'home';
+            visibleCount = 24;
+            renderSidebar();
+            renderCategoryPills();
+            renderContent();
+          });
+        });
+      }
+
+      function getFilteredVideos() {
+        let list = videos;
+
+        // Filter by Sidebar View
+        if (currentView === 'live') list = list.filter(v => v.isLive);
+        else if (currentView === 'clips') list = list.filter(v => v.isClip);
+        else if (currentView === 'podcasts') list = list.filter(v => v.category === 'Podcasts');
+        else if (currentView === 'interviews') list = list.filter(v => v.category === 'Interviews');
+        else if (currentView === 'updates') list = list.filter(v => v.category === 'Updates & News');
+        else if (currentView === 'subscriptions') list = list.filter(v => state.subscriptions.includes(v.channelId));
+        else if (currentView === 'watchlater') list = list.filter(v => state.watchLater.includes(v.id));
+        else if (currentView === 'liked') list = list.filter(v => state.liked.includes(v.id));
+        else if (currentView === 'history') {
+          const histSet = new Map(state.history.map((id, idx) => [id, idx]));
+          list = list.filter(v => histSet.has(v.id)).sort((a, b) => histSet.get(a.id) - histSet.get(b.id));
+        }
+
+        // Category pill filter on Home
+        if (currentView === 'home' && activeCategory !== 'All') {
+          if (activeCategory === 'Live Now') list = list.filter(v => v.isLive);
+          else list = list.filter(v => v.category === activeCategory || v.sport === activeCategory);
+        }
+
+        // Live Search across title, sport, channel name, tags
+        if (searchQuery.trim() !== '') {
+          const q = searchQuery.toLowerCase();
+          list = list.filter(v =>
+            v.title.toLowerCase().includes(q) ||
+            v.channelName.toLowerCase().includes(q) ||
+            v.sport.toLowerCase().includes(q) ||
+            v.category.toLowerCase().includes(q) ||
+            v.tags.some(t => t.toLowerCase().includes(q))
+          );
+        }
+
+        // Sort (preserve history order when in history view)
+        if (currentView !== 'history') {
+          list = [...list];
+          if (sortBy === 'views') list.sort((a, b) => b.views - a.views);
+          else if (sortBy === 'live') list.sort((a, b) => (b.isLive ? 1 : 0) - (a.isLive ? 1 : 0));
+          else if (sortBy === 'newest') list.sort((a, b) => a.hoursAgo - b.hoursAgo);
+        }
+
+        return list;
+      }
+
+      function createVideoCardHTML(v) {
+        return `
+          <article class="video-card group cursor-pointer flex flex-col gap-2.5" data-video-id="${v.id}">
+            <!-- Procedural High-Contrast Thumbnail -->
+            <div class="relative aspect-video rounded-2xl overflow-hidden border border-plays-border bg-plays-card shadow-sm">
+              <div class="thumb-zoom w-full h-full flex items-center justify-center relative"
+                   style="background: linear-gradient(135deg, ${v.gradA} 0%, ${v.gradB} 55%, #0b0e14 100%);">
+                <div class="text-white/25 transform scale-125">${v.icon}</div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/15"></div>
+                <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm border border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-100">
+                  ${v.sport}
+                </div>
+                ${v.isLive
+                  ? `<div class="absolute bottom-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-extrabold tracking-wider shadow">
+                       <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span> LIVE
+                     </div>`
+                  : `<div class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-bold font-mono">
+                       ${v.duration}
+                     </div>`
+                }
+                <div class="opacity-0 group-hover:opacity-100 transition absolute inset-0 flex items-center justify-center bg-black/25">
+                  <div class="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-xl">
+                    <svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Metadata -->
+            <div class="flex gap-3 px-0.5">
+              <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-extrabold text-white border border-white/10"
+                   style="background: linear-gradient(135deg, ${v.gradA}, ${v.gradB});">
+                ${v.channelInitials}
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-slate-100 group-hover:text-emerald-400 transition line-clamp-2 leading-snug">
+                  ${v.title}
+                </h3>
+                <div class="mt-1 flex items-center gap-1 text-xs text-slate-400 truncate">
+                  <span class="truncate">${v.channelName}</span>
+                  ${v.channelVerified ? `<svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>` : ''}
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  ${v.isLive ? `<span class="text-red-400 font-semibold">${v.dateLabel}</span>` : `${formatCount(v.views)} views • ${v.dateLabel}`}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderClipsCarousel() {
+        const carousel = document.getElementById('clipsCarousel');
+        const clipSample = videos.filter(v => v.isClip).slice(0, 6);
+        carousel.innerHTML = clipSample.map(v => `
+          <div class="group cursor-pointer rounded-2xl overflow-hidden border border-plays-border bg-plays-card relative aspect-[9/14] flex flex-col justify-end p-3 transition hover:border-amber-500/50"
+               data-video-id="${v.id}"
+               style="background: linear-gradient(160deg, ${v.gradA} 0%, ${v.gradB} 55%, #0b0e14 100%);">
+            <div class="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-black/60 text-[10px] font-bold text-amber-300 uppercase">Clip</div>
+            <div class="absolute inset-0 flex items-center justify-center opacity-25 text-white">${v.icon}</div>
+            <div class="relative z-10">
+              <div class="text-xs font-bold text-white line-clamp-2 leading-tight group-hover:text-amber-300 transition">${v.title}</div>
+              <div class="text-[10px] text-slate-300 mt-1">${formatCount(v.views)} views</div>
+            </div>
+          </div>
+        `).join('');
+
+        carousel.querySelectorAll('[data-video-id]').forEach(el => {
+          el.addEventListener('click', () => openPlayer(el.dataset.videoId));
+        });
+      }
+
+      function renderChannelsDirectory() {
+        const grid = document.getElementById('channelsGrid');
+        let list = channels;
+        if (channelSearchQuery.trim() !== '') {
+          const q = channelSearchQuery.toLowerCase();
+          list = list.filter(c => c.name.toLowerCase().includes(q) || c.sport.toLowerCase().includes(q));
+        }
+
+        const slice = list.slice(0, visibleChannelsCount);
+        document.getElementById('channelsCountLabel').textContent = `Showing ${slice.length} of ${list.length} channels`;
+
+        grid.innerHTML = slice.map(c => {
+          const isSub = state.subscriptions.includes(c.id);
+          return `
+            <div class="p-4 rounded-2xl bg-plays-surface border border-plays-border hover:border-emerald-500/40 transition flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-full shrink-0 flex items-center justify-center font-black text-white text-sm border border-white/10"
+                   style="background: linear-gradient(135deg, ${c.gradA}, ${c.gradB});">
+                ${c.initials}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1 font-bold text-sm text-white truncate">
+                  <span class="truncate">${c.name}</span>
+                  ${c.verified ? `<svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>` : ''}
+                </div>
+                <div class="text-xs text-slate-400">${c.sport} • ${c.subscribersLabel}</div>
+                <button data-sub-id="${c.id}" class="mt-2 px-3.5 py-1 rounded-full text-xs font-bold transition ${
+                  isSub
+                    ? 'bg-plays-hover text-slate-300 border border-plays-border'
+                    : 'bg-white text-slate-950 hover:bg-emerald-400'
+                }">
+                  ${isSub ? 'Subscribed ✓' : 'Subscribe'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('button[data-sub-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            toggleSubscribe(btn.dataset.subId);
+            renderChannelsDirectory();
+          });
+        });
+
+        document.getElementById('loadMoreChannelsBtn').classList.toggle('hidden', slice.length >= list.length);
+      }
+
+      function renderContent() {
+        const videoGridSection = document.getElementById('videoGridSection');
+        const channelsSection = document.getElementById('channelsDirectorySection');
+        const clipsSection = document.getElementById('clipsSection');
+        const loadMoreContainer = document.getElementById('loadMoreContainer');
+        const emptyState = document.getElementById('emptyState');
+        const viewTitle = document.getElementById('viewTitle');
+        const viewSubtitle = document.getElementById('viewSubtitle');
+
+        const TITLES = {
+          home: activeCategory === 'All' ? 'Home Feed' : activeCategory,
+          live: 'Live Sports Now',
+          clips: 'Clips & Shorts',
+          podcasts: 'Sports Podcasts & Talk Shows',
+          interviews: 'Exclusive Interviews',
+          updates: 'Updates & Breaking News',
+          channels: 'All 650 Sports Channels',
+          subscriptions: 'Your Subscriptions Feed',
+          watchlater: 'Watch Later Queue',
+          liked: 'Liked Videos',
+          history: 'Watch History'
+        };
+        viewTitle.textContent = TITLES[currentView] || 'Plays';
+
+        if (currentView === 'channels') {
+          videoGridSection.classList.add('hidden');
+          clipsSection.classList.add('hidden');
+          loadMoreContainer.classList.add('hidden');
+          emptyState.classList.add('hidden');
+          channelsSection.classList.remove('hidden');
+          viewSubtitle.textContent = 'Browse, search, and subscribe to all 650 verified sports channels';
+          renderChannelsDirectory();
+          return;
+        }
+
+        channelsSection.classList.add('hidden');
+        videoGridSection.classList.remove('hidden');
+
+        // Show Clips Carousel only on Home + All + no search query
+        const showClips = currentView === 'home' && activeCategory === 'All' && !searchQuery.trim();
+        clipsSection.classList.toggle('hidden', !showClips);
+        if (showClips) renderClipsCarousel();
+
+        const filtered = getFilteredVideos();
+        const slice = filtered.slice(0, visibleCount);
+
+        viewSubtitle.textContent = `Showing ${slice.length} of ${filtered.length} videos across 650 channels`;
+
+        if (filtered.length === 0) {
+          document.getElementById('videoGrid').innerHTML = '';
+          emptyState.classList.remove('hidden');
+          loadMoreContainer.classList.add('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        const grid = document.getElementById('videoGrid');
+        grid.innerHTML = slice.map(createVideoCardHTML).join('');
+        grid.querySelectorAll('[data-video-id]').forEach(el => {
+          el.addEventListener('click', () => openPlayer(el.dataset.videoId));
+        });
+
+        const hasMore = slice.length < filtered.length;
+        loadMoreContainer.classList.toggle('hidden', !hasMore);
+        document.getElementById('loadMoreStatus').textContent = `${slice.length} / ${filtered.length} loaded`;
+      }
+
+      function setView(view) {
+        currentView = view;
+        visibleCount = 24;
+        renderSidebar();
+        renderContent();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ---------- 5. SUBSCRIPTIONS / LIKES / WATCH LATER ----------
+      function toggleSubscribe(channelId) {
+        const idx = state.subscriptions.indexOf(channelId);
+        if (idx === -1) {
+          state.subscriptions.push(channelId);
+          showToast('Subscribed to channel!');
+        } else {
+          state.subscriptions.splice(idx, 1);
+          showToast('Unsubscribed from channel');
+        }
+        saveState();
+      }
+
+      function addToHistory(videoId) {
+        state.history = [videoId, ...state.history.filter(id => id !== videoId)].slice(0, 100);
+        saveState();
+      }
+
+      // ---------- 6. THEATER VIDEO PLAYER MODAL ----------
+      const modal = document.getElementById('playerModal');
+
+      function openPlayer(videoId) {
+        const v = videos.find(x => x.id === videoId);
+        if (!v) return;
+        currentVideo = v;
+        isPlaying = true;
+        addToHistory(v.id);
+
+        document.getElementById('modalTopTitle').textContent = v.title;
+        document.getElementById('playerTitle').textContent = v.title;
+        document.getElementById('playerSportBadge').textContent = v.sport;
+        document.getElementById('playerLiveBadge').classList.toggle('hidden', !v.isLive);
+
+        const visual = document.getElementById('playerVisual');
+        visual.style.background = `linear-gradient(135deg, ${v.gradA} 0%, ${v.gradB} 50%, #0b0e14 100%)`;
+        visual.innerHTML = `
+          <div class="text-white/25 transform scale-[2.2] mb-4">${v.icon}</div>
+          <div class="text-xs sm:text-sm font-bold uppercase tracking-[0.25em] text-white/70">${v.sport} • ${v.isLive ? 'LIVE BROADCAST' : 'HD REPLAY'}</div>
+        `;
+
+        // Channel info
+        const avatar = document.getElementById('playerChannelAvatar');
+        avatar.textContent = v.channelInitials;
+        avatar.style.background = `linear-gradient(135deg, ${v.gradA}, ${v.gradB})`;
+        document.getElementById('playerChannelName').textContent = v.channelName;
+        document.getElementById('playerChannelSubs').textContent = v.channelSubs;
+        document.getElementById('playerVerifiedIcon').classList.toggle('hidden', !v.channelVerified);
+
+        document.getElementById('playerViewsMeta').textContent = v.isLive ? v.dateLabel : `${formatCount(v.views)} views`;
+        document.getElementById('playerDateMeta').textContent = v.isLive ? 'Streaming Now' : `Uploaded ${v.dateLabel}`;
+        document.getElementById('playerTagsMeta').textContent = v.tags.map(t => `#${t.replace(/\s+/g, '')}`).join(' ');
+        document.getElementById('playerDescription').textContent = v.description;
+
+        updatePlayerButtons();
+        renderComments(v.id);
+        renderUpNext(v);
+        setupLiveChat(v);
+        updatePlayStateUI();
+
+        // Start simulated playback progress
+        clearInterval(progressInterval);
+        const scrubber = document.getElementById('progressScrubber');
+        scrubber.value = v.isLive ? 100 : 12;
+        updateTimeDisplay();
+        progressInterval = setInterval(() => {
+          if (isPlaying && !v.isLive) {
+            let val = Number(scrubber.value);
+            if (val < 100) scrubber.value = val + 0.5;
+            updateTimeDisplay();
+          }
+        }, 1000);
+
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closePlayer() {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+        clearInterval(progressInterval);
+        clearInterval(chatInterval);
+        currentVideo = null;
+      }
+
+      function updatePlayStateUI() {
+        const bigIcon = document.getElementById('bigPlayIcon');
+        const ctrlBtn = document.getElementById('ctrlPlayBtn');
+        if (isPlaying) {
+          bigIcon.innerHTML = `<svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>`;
+          bigIcon.parentElement.classList.add('opacity-0', 'group-hover:opacity-100');
+          ctrlBtn.textContent = 'Pause';
+        } else {
+          bigIcon.innerHTML = `<svg class="w-8 h-8 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+          bigIcon.parentElement.classList.remove('opacity-0', 'group-hover:opacity-100');
+          ctrlBtn.textContent = 'Play';
+        }
+      }
+
+      function updateTimeDisplay() {
+        if (!currentVideo) return;
+        const el = document.getElementById('playerTimeDisplay');
+        if (currentVideo.isLive) {
+          el.textContent = 'LIVE • 00:00 behind live';
+          return;
+        }
+        const pct = Number(document.getElementById('progressScrubber').value) / 100;
+        const curSec = Math.floor(currentVideo.durationSec * pct);
+        const cm = String(Math.floor(curSec / 60)).padStart(2, '0');
+        const cs = String(curSec % 60).padStart(2, '0');
+        el.textContent = `${cm}:${cs} / ${currentVideo.duration}`;
+      }
+
+      function updatePlayerButtons() {
+        if (!currentVideo) return;
+        const isSub = state.subscriptions.includes(currentVideo.channelId);
+        const subBtn = document.getElementById('playerSubscribeBtn');
+        subBtn.textContent = isSub ? 'Subscribed ✓' : 'Subscribe';
+        subBtn.className = `ml-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition ${
+          isSub ? 'bg-plays-hover text-slate-300 border border-plays-border' : 'bg-white text-slate-950 hover:bg-emerald-400'
+        }`;
+
+        const isLiked = state.liked.includes(currentVideo.id);
+        const likeBtn = document.getElementById('playerLikeBtn');
+        likeBtn.classList.toggle('text-emerald-400', isLiked);
+        document.getElementById('playerLikeCount').textContent = formatCount(currentVideo.likes + (isLiked ? 1 : 0));
+
+        const isDisliked = state.disliked.includes(currentVideo.id);
+        document.getElementById('playerDislikeBtn').classList.toggle('text-red-400', isDisliked);
+
+        const isWL = state.watchLater.includes(currentVideo.id);
+        document.getElementById('playerWatchLaterText').textContent = isWL ? 'Saved ✓' : 'Watch Later';
+        document.getElementById('playerWatchLaterBtn').classList.toggle('text-amber-400', isWL);
+      }
+
+      function renderComments(videoId) {
+        const list = state.comments[videoId] || [
+          { author: 'Rafiq Sports', text: 'What a thrilling match! Absolutely world-class quality.', time: '2h ago' },
+          { author: 'CR7 & Neymar Fan', text: 'That skill sequence deserves a million replays 🔥', time: '5h ago' }
+        ];
+        document.getElementById('commentCountBadge').textContent = list.length;
+        const container = document.getElementById('commentsList');
+        container.innerHTML = list.map(c => `
+          <div class="flex gap-3">
+            <div class="w-8 h-8 rounded-full bg-plays-hover border border-plays-border flex items-center justify-center text-xs font-bold text-slate-300 shrink-0">
+              ${c.author.slice(0, 2).toUpperCase()}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white">${c.author}</span>
+                <span class="text-[11px] text-slate-500">${c.time}</span>
+              </div>
+              <p class="text-sm text-slate-300 mt-0.5">${c.text}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderUpNext(video) {
+        const related = videos
+          .filter(v => v.id !== video.id && (v.sport === video.sport || v.category === video.category))
+          .slice(0, 12);
+        const container = document.getElementById('upNextList');
+        container.innerHTML = related.map(v => `
+          <div class="flex gap-2.5 cursor-pointer group" data-upnext-id="${v.id}">
+            <div class="w-36 aspect-video rounded-xl shrink-0 relative overflow-hidden border border-plays-border flex items-center justify-center"
+                 style="background: linear-gradient(135deg, ${v.gradA}, ${v.gradB});">
+              <div class="text-white/25 scale-75">${v.icon}</div>
+              <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold text-white">
+                ${v.isLive ? 'LIVE' : v.duration}
+              </span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-100 group-hover:text-emerald-400 transition line-clamp-2 leading-snug">${v.title}</div>
+              <div class="text-[11px] text-slate-400 mt-1 truncate">${v.channelName}</div>
+              <div class="text-[10px] text-slate-500">${formatCount(v.views)} views • ${v.dateLabel}</div>
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('[data-upnext-id]').forEach(el => {
+          el.addEventListener('click', () => openPlayer(el.dataset.upnextId));
+        });
+      }
+
+      function setupLiveChat(video) {
+        const panel = document.getElementById('liveChatPanel');
+        clearInterval(chatInterval);
+        if (!video.isLive) {
+          panel.classList.add('hidden');
+          return;
+        }
+        panel.classList.remove('hidden');
+        document.getElementById('liveChatViewers').textContent = `${formatCount(video.views)} live`;
+        const box = document.getElementById('liveChatMessages');
+        box.innerHTML = '';
+
+        const sampleUsers = ['Tanvir_XI', 'GoalHunter', 'PitchPro', 'SadiaSports', 'BoundaryKing', 'F1Paddock'];
+        const sampleMsgs = [
+          'What a play!! 🔥',
+          'Unbelievable atmosphere tonight!',
+          'That defense is rock solid.',
+          'Who wins this from here? Drop predictions!',
+          'Plays HD stream is super smooth!'
+        ];
+
+        function pushMsg(user, text, isSelf = false) {
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-2';
+          row.innerHTML = `
+            <span class="font-bold shrink-0 ${isSelf ? 'text-emerald-400' : 'text-sky-400'}">${user}:</span>
+            <span class="text-slate-200">${text}</span>
+          `;
+          box.appendChild(row);
+          box.scrollTop = box.scrollHeight;
+        }
+
+        pushMsg('Plays Bot', `Welcome to the live chat for ${video.sport}! Keep it respectful.`);
+        for (let i = 0; i < 4; i++) pushMsg(pick(sampleUsers), pick(sampleMsgs));
+
+        chatInterval = setInterval(() => {
+          pushMsg(pick(sampleUsers), pick(sampleMsgs));
+        }, 3800);
+      }
+
+      // ---------- 7. EVENT LISTENERS ----------
+      const sidebar = document.getElementById('sidebar');
+      const mobileBackdrop = document.getElementById('mobileBackdrop');
+
+      function closeMobileSidebar() {
+        if (window.innerWidth < 1024) {
+          sidebar.classList.add('hidden');
+          mobileBackdrop.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
+        if (window.innerWidth < 1024) {
+          const isHidden = sidebar.classList.contains('hidden');
+          sidebar.classList.toggle('hidden', !isHidden);
+          sidebar.classList.toggle('fixed', isHidden);
+          mobileBackdrop.classList.toggle('hidden', !isHidden);
+        } else {
+          sidebar.classList.toggle('hidden');
+        }
+      });
+      mobileBackdrop.addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('logoBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        activeCategory = 'All';
+        searchQuery = '';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        setView('home');
+        renderCategoryPills();
+      });
+
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        visibleCount = 24;
+        if (currentView === 'channels') currentView = 'home';
+        renderContent();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderContent();
+      });
+      document.getElementById('searchBtn').addEventListener('click', () => {
+        visibleCount = 24;
+        renderContent();
+      });
+
+      document.getElementById('voiceFilterBtn').addEventListener('click', () => {
+        const terms = ['Cricket', 'Ronaldo', 'Neymar', 'F1', 'Podcast', 'IPL', 'UCL', 'Live'];
+        const chosen = pick(terms);
+        searchInput.value = chosen;
+        searchQuery = chosen;
+        clearSearchBtn.classList.remove('hidden');
+        setView('home');
+        showToast(`Filtered by "${chosen}"`);
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        sortBy = e.target.value;
+        renderContent();
+      });
+
+      document.getElementById('loadMoreBtn').addEventListener('click', () => {
+        visibleCount += 24;
+        renderContent();
+      });
+
+      document.getElementById('loadMoreChannelsBtn').addEventListener('click', () => {
+        visibleChannelsCount += 36;
+        renderChannelsDirectory();
+      });
+
+      document.getElementById('channelSearchInput').addEventListener('input', (e) => {
+        channelSearchQuery = e.target.value;
+        visibleChannelsCount = 36;
+        renderChannelsDirectory();
+      });
+
+      document.getElementById('seeAllClipsBtn').addEventListener('click', () => setView('clips'));
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        activeCategory = 'All';
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        setView('home');
+        renderCategoryPills();
+      });
+
+      document.getElementById('goLiveBtn').addEventListener('click', () => {
+        const firstLive = videos.find(v => v.isLive);
+        if (firstLive) openPlayer(firstLive.id);
+        showToast('Joined live broadcast!');
+      });
+
+      document.getElementById('notifBtn').addEventListener('click', () => {
+        showToast('3 live matches happening right now!');
+      });
+
+      // Player modal controls
+      document.getElementById('closePlayerBtn').addEventListener('click', closePlayer);
+      document.getElementById('bigPlayBtn').addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        updatePlayStateUI();
+      });
+      document.getElementById('ctrlPlayBtn').addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        updatePlayStateUI();
+      });
+      document.getElementById('progressScrubber').addEventListener('input', updateTimeDisplay);
+
+      document.getElementById('playerSubscribeBtn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        toggleSubscribe(currentVideo.channelId);
+        updatePlayerButtons();
+      });
+
+      document.getElementById('playerLikeBtn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const idx = state.liked.indexOf(currentVideo.id);
+        if (idx === -1) {
+          state.liked.push(currentVideo.id);
+          state.disliked = state.disliked.filter(id => id !== currentVideo.id);
+          showToast('Added to Liked Videos');
+        } else {
+          state.liked.splice(idx, 1);
+        }
+        saveState();
+        updatePlayerButtons();
+      });
+
+      document.getElementById('playerDislikeBtn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const idx = state.disliked.indexOf(currentVideo.id);
+        if (idx === -1) {
+          state.disliked.push(currentVideo.id);
+          state.liked = state.liked.filter(id => id !== currentVideo.id);
+        } else {
+          state.disliked.splice(idx, 1);
+        }
+        saveState();
+        updatePlayerButtons();
+      });
+
+      document.getElementById('playerWatchLaterBtn').addEventListener('click', () => {
+        if (!currentVideo) return;
+        const idx = state.watchLater.indexOf(currentVideo.id);
+        if (idx === -1) {
+          state.watchLater.push(currentVideo.id);
+          showToast('Saved to Watch Later');
+        } else {
+          state.watchLater.splice(idx, 1);
+          showToast('Removed from Watch Later');
+        }
+        saveState();
+        updatePlayerButtons();
+      });
+
+      document.getElementById('playerShareBtn').addEventListener('click', () => {
+        const fakeUrl = `https://plays.sports/watch?v=${currentVideo?.id || 'live'}`;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(fakeUrl).catch(() => {});
+        }
+        showToast('Share link copied to clipboard!');
+      });
+
+      document.getElementById('commentForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!currentVideo) return;
+        const input = document.getElementById('commentInput');
+        const text = input.value.trim();
+        if (!text) return;
+        if (!state.comments[currentVideo.id]) {
+          state.comments[currentVideo.id] = [
+            { author: 'Rafiq Sports', text: 'What a thrilling match! Absolutely world-class quality.', time: '2h ago' }
+          ];
+        }
+        state.comments[currentVideo.id].unshift({ author: 'You (Plays Fan)', text, time: 'Just now' });
+        saveState();
+        input.value = '';
+        renderComments(currentVideo.id);
+        showToast('Comment posted!');
+      });
+
+      document.getElementById('liveChatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('liveChatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const box = document.getElementById('liveChatMessages');
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-2';
+        row.innerHTML = `<span class="font-bold shrink-0 text-emerald-400">You:</span><span class="text-slate-100">${text}</span>`;
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+        input.value = '';
+      });
+
+      // Keyboard shortcut: Escape closes player
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          closePlayer();
+        }
+      });
+
+      // ---------- 8. BOOT ----------
+      renderSidebar();
+      renderCategoryPills();
+      renderContent();
+    })();
+  </script>
+</body>
+</html>
